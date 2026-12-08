@@ -1,0 +1,18 @@
+pattern,category,kind
+acme studio payroll,Salary,Income
+harbor market,Groceries,Expense
+riverside café,Dining,Expense
+maple court lease,Rent,Expense
+grid power,Utilities,Expense
+transit pass,Transport,Expense
+clinic copay,Healthcare,Expense
+northwind books,Shopping,Expense
+to savings,Savings,Transfer Out
+from checking,Checking,Transfer In
+card payoff,Credit Card,Card Payment
+payment received,Checking,Card Payment
+savings yield,Interest,Income
+vector audio,Freelance,Income
+harbor bistro,Dining,Expense
+pondview fuel,Transport,Expense
+unknown merchant spare,Misc,Expense

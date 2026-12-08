@@ -1,0 +1,40 @@
+Date,Description,Amount,Account
+2025-01-03,Acme Studio payroll,2850.00,Checking
+05/01/2025,Harbor Market,"-124,35",Checking
+2025-01-07,Riverside Café,-58.20,Credit Card
+2025-01-10,To savings,-400.00,Checking
+2025-01-10,From checking,400.00,Savings
+2025-01-12,Grid power,-142.88,Credit Card
+15/01/2025,Maple Court lease,(1100.00),Checking
+2025-01-18,Card payoff,-175.00,Checking
+2025-01-18,Payment received,175.00,Credit Card
+2025-01-22,Transit pass,-62.50,Checking
+2025-01-28,Savings yield,8.75,Savings
+2025-02-04,Acme Studio payroll,2850.00,Checking
+2025-02-06,Harbor Market,-98.44,Credit Card
+2025-02-09,Clinic copay,-45.00,Checking
+12/02/2025,To savings,-350.00,Checking
+2025-02-12,From checking,350.00,Savings
+2025-02-15,Maple Court lease,-1100.00,Checking
+2025-02-18,Riverside Café,(72.15),Credit Card
+2025-02-20,Card payoff,-200.08,Checking
+2025-02-20,Payment received,200.08,Credit Card
+2025-02-25,Harbor Market,-131.22,Checking
+2025-03-03,Acme Studio payroll,2850.00,Checking
+2025-03-05,Vector Audio mix,425.00,Checking
+2025-03-08,Northwind Books,-89.99,Credit Card
+2025-03-11,Grid power,-118.60,Checking
+2025-03-14,To savings,-500.00,Checking
+2025-03-14,From checking,500.00,Savings
+2025-03-15,Maple Court lease,-1100.00,Checking
+2025-03-19,Transit pass,-62.50,Checking
+2025-03-22,Riverside Café,-41.30,Credit Card
+2025-03-28,Card payoff,-131.29,Checking
+2025-03-28,Payment received,131.29,Credit Card
+2025-03-30,Savings yield,9.10,Savings
+2025-02-25,Harbor Market,-131.22,Checking
+2025-04-01,Mystery kiosk snacks,-12.50,Checking
+not-a-date,Harbor Market,-50.00,Checking
+2025-01-05,Harbor Market,broken,Credit Card
+2030-06-15,Harbor Bistro,-33.00,Credit Card
+2025-01-07,Pondview fuel,-41.00,Credit Card

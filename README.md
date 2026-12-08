@@ -26,6 +26,50 @@ python3 check_workbook.py
 python3 -m unittest discover -s tests -v
 ```
 
+## Import a bank CSV
+
+Point the generator at a bank-style export (columns `Date`, `Description`, `Amount`, `Account`). Dates may be ISO (`2025-01-03`) or `DD/MM/YYYY`; amounts may use comma or dot decimals and parentheses for negatives. Edit `samples/category_rules.csv` to adjust payee patterns (`pattern`, `category`, `kind`). Transfers and card payments use the same kinds as the built-in sample so they stay out of spending totals.
+
+```bash
+python3 generate_workbook.py --csv samples/bank_export_sample.csv -o output/from_csv.xlsx
+```
+
+The command prints a JSON validation summary and adds an **Import Check** sheet listing each issue and affected rows:
+
+```json
+{
+  "issue_counts": {
+    "duplicate": 2,
+    "bad_date": 1,
+    "bad_amount": 1,
+    "uncategorised": 1,
+    "future_date": 1
+  },
+  "issue_rows": {
+    "duplicate": [
+      21,
+      34
+    ],
+    "bad_date": [
+      36
+    ],
+    "bad_amount": [
+      37
+    ],
+    "uncategorised": [
+      35
+    ],
+    "future_date": [
+      38
+    ]
+  },
+  "row_count": 39,
+  "transaction_count": 36
+}
+```
+
+Without `--csv`, behaviour matches the original synthetic workbook only.
+
 Optional: if LibreOffice is installed, `check_workbook.py` runs a headless conversion to confirm the file opens for recalculation, and `tests/test_budget_vs_actual.py` recalculates the real formulas and compares them with the Python mirror (those two tests are skipped without LibreOffice).
 
 ## Budget vs actual (quarter)
@@ -74,4 +118,5 @@ Card payments appear on Checking and Credit Card but are excluded from the `Coun
 - `tests/test_reconcile.py` regenerates the workbook and asserts transfer net zero and the income/spending/net-worth identity using the same transaction list as the generator.
 - `check_workbook.py` prints JSON with expected totals and, when available, cached formula results after LibreOffice headless conversion.
 - `tests/test_budget_vs_actual.py` checks quarter spend, variance, status and month-over flags against hand-worked sums, runs a what-if with a lower Groceries target, and (with LibreOffice) recalculates the workbook to confirm the sheet formulas give the same numbers.
+- `tests/test_import_csv.py` checks duplicate, uncategorised and parse-error counts on `samples/bank_export_sample.csv`, hand-worked category spend totals, and the Import Check sheet.
 - Budget bucket formulas only sum rows where `CountsAsSpending` is `Y` (expense kind only).

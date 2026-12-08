@@ -81,7 +81,7 @@ def protect_calc_column(ws, col: int, first_row: int, last_row: int) -> None:
         cell.protection = LOCKED
 
 
-def build_transactions(ws) -> int:
+def build_transactions(ws, transactions: list[dict[str, object]] | None = None) -> int:
     headers = ["Date", "Account", "Kind", "Category", "Amount", "CountsAsSpending", "Memo"]
     ws.append(headers)
     for c in range(1, len(headers) + 1):
@@ -94,7 +94,7 @@ def build_transactions(ws) -> int:
     ws.add_data_validation(dv_kind)
 
     row = 2
-    for tx in TRANSACTIONS:
+    for tx in transactions if transactions is not None else TRANSACTIONS:
         ws.cell(row, 1, tx["d"])
         ws.cell(row, 2, tx["acct"])
         ws.cell(row, 3, tx["kind"])
@@ -306,8 +306,61 @@ def build_summary(ws, tx_last: int) -> None:
     ws.column_dimensions["A"].width = 28
 
 
+def build_import_check(ws, report) -> None:
+    from import_csv import ISSUE_BAD_AMOUNT, ISSUE_BAD_DATE, ISSUE_DUPLICATE, ISSUE_FUTURE_DATE, ISSUE_UNCATEGORISED
+
+    ws["A1"] = "Import validation report"
+    ws["A1"].font = TITLE_FONT
+    labels = {
+        ISSUE_DUPLICATE: "Likely duplicate (same date, amount, description)",
+        ISSUE_BAD_DATE: "Unparseable date",
+        ISSUE_BAD_AMOUNT: "Unparseable amount",
+        ISSUE_UNCATEGORISED: "No matching category rule",
+        ISSUE_FUTURE_DATE: "Future-dated row",
+    }
+    ws.cell(3, 1, "Issue")
+    ws.cell(3, 2, "Count")
+    ws.cell(3, 3, "Row numbers")
+    for c in range(1, 4):
+        ws.cell(3, c).font = Font(bold=True)
+        ws.cell(3, c).fill = HEADER_FILL
+    r = 4
+    for key in labels:
+        ws.cell(r, 1, labels[key])
+        ws.cell(r, 2, report.issue_counts.get(key, 0))
+        rows = report.issue_rows.get(key, [])
+        ws.cell(r, 3, ", ".join(str(i) for i in rows) if rows else "")
+        r += 1
+    detail_start = r + 1
+    ws.cell(detail_start, 1, "Row detail")
+    ws.cell(detail_start, 1).font = Font(bold=True)
+    headers = ["Row", "Source line", "Date", "Description", "Amount", "Account", "Issues"]
+    for c, h in enumerate(headers, start=1):
+        ws.cell(detail_start + 1, c, h)
+        ws.cell(detail_start + 1, c).font = Font(bold=True)
+        ws.cell(detail_start + 1, c).fill = HEADER_FILL
+    detail_row = detail_start + 2
+    for pr in report.rows:
+        if not pr.issues:
+            continue
+        ws.cell(detail_row, 1, pr.row_index)
+        ws.cell(detail_row, 2, pr.source_line)
+        ws.cell(detail_row, 3, pr.raw_date)
+        ws.cell(detail_row, 4, pr.description)
+        ws.cell(detail_row, 5, pr.raw_amount)
+        ws.cell(detail_row, 6, pr.account)
+        ws.cell(detail_row, 7, ", ".join(sorted(set(pr.issues))))
+        detail_row += 1
+    ws.column_dimensions["A"].width = 42
+    ws.column_dimensions["D"].width = 28
+    ws.column_dimensions["G"].width = 36
+
+
 def apply_sheet_protection(wb: Workbook) -> None:
-    for name in ("Transactions", "Accounts", "Budget", "Summary"):
+    names = ("Transactions", "Accounts", "Budget", "Summary", "Import Check")
+    for name in names:
+        if name not in wb.sheetnames:
+            continue
         ws = wb[name]
         ws.protection = SheetProtection(sheet=True, password=None)
         ws.protection.formatCells = False
@@ -316,11 +369,17 @@ def apply_sheet_protection(wb: Workbook) -> None:
         ws.protection.insertRows = False
 
 
-def generate(path: Path, buckets: list[tuple[str, float]] | None = None) -> Path:
+def generate(
+    path: Path,
+    buckets: list[tuple[str, float]] | None = None,
+    *,
+    transactions: list[dict[str, object]] | None = None,
+    import_report=None,
+) -> Path:
     wb = Workbook()
     tx_ws = wb.active
     tx_ws.title = "Transactions"
-    tx_last = build_transactions(tx_ws)
+    tx_last = build_transactions(tx_ws, transactions)
 
     acct_ws = wb.create_sheet("Accounts")
     build_accounts(acct_ws, tx_last)
@@ -331,17 +390,45 @@ def generate(path: Path, buckets: list[tuple[str, float]] | None = None) -> Path
     summary_ws = wb.create_sheet("Summary")
     build_summary(summary_ws, tx_last)
 
+    if import_report is not None:
+        ic_ws = wb.create_sheet("Import Check")
+        build_import_check(ic_ws, import_report)
+
     apply_sheet_protection(wb)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
     return path
 
 
+DEFAULT_RULES = Path(__file__).resolve().parent / "samples" / "category_rules.csv"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate personal budget workbook.")
     parser.add_argument("-o", "--output", type=Path, default=OUTPUT_DEFAULT)
+    parser.add_argument(
+        "--csv",
+        type=Path,
+        default=None,
+        help="Import transactions from a bank-style CSV before building the workbook.",
+    )
+    parser.add_argument(
+        "--rules",
+        type=Path,
+        default=DEFAULT_RULES,
+        help="Category rules CSV (pattern, category, kind) used with --csv.",
+    )
     args = parser.parse_args()
-    out = generate(args.output)
+
+    transactions = None
+    import_report = None
+    if args.csv is not None:
+        from import_csv import import_bank_csv
+
+        transactions, import_report = import_bank_csv(args.csv, args.rules)
+        import_report.print_summary()
+
+    out = generate(args.output, transactions=transactions, import_report=import_report)
     print(f"Wrote {out}")
     return 0
 
